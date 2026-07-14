@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>日本語になっている英語</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'Inter', sans-serif;
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#bae6fd 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+        
+        .pop-text {
+            text-shadow: 2px 2px 0px #fff, 4px 4px 0px #c7d2fe;
+        }
+
+        .btn-push:active {
+            transform: translateY(4px);
+            border-bottom-width: 0px !important;
+            margin-top: 4px;
+        }
+        
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        .flip-transition {
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Toast animation */
+        @keyframes fade-in-out {
+            0% { opacity: 0; transform: translateY(20px); }
+            10% { opacity: 1; transform: translateY(0); }
+            90% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-20px); }
+        }
+        .toast-anim {
+            animation: fade-in-out 3s ease-in-out forwards;
+        }
+
+        /* Success Animation */
+        @keyframes success-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .animate-success {
+            animation: success-pop 0.4s ease-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start sm:justify-center p-4 pt-8 pb-12">
+
+    <div class="w-full max-w-lg">
+        
+        <!-- Custom Alert Toast -->
+        <div id="toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 hidden pointer-events-none">
+            <div class="bg-gray-800 text-white px-6 py-3 rounded-full shadow-lg text-sm font-bold" id="toast-message">
+                Message
+            </div>
+        </div>
+
+        <header class="text-center mb-6 mt-2">
+            <h1 class="text-2xl sm:text-3xl font-black text-indigo-700 mb-2 pop-text tracking-wide flex items-center justify-center gap-2">
+                <span>🎮</span> 日本語になっている英語 <span>✨</span>
+            </h1>
+            <p class="text-indigo-600 text-sm mb-4 font-bold bg-white inline-block px-5 py-1.5 rounded-full shadow-sm border-2 border-indigo-100">
+                ぜんぶクリアできるかな？🚀
+            </p>
+            
+            <!-- Mode Toggle: All vs Weak -->
+            <div class="flex justify-center mb-2">
+                <div class="bg-indigo-100 rounded-xl p-1.5 flex shadow-inner border-2 border-indigo-200">
+                    <button id="mode-all" class="px-4 py-2 rounded-lg bg-white shadow-sm text-sm font-bold text-indigo-700 transition-all border-b-2 border-indigo-200">
+                        すべての単語
+                    </button>
+                    <button id="mode-weak" class="px-4 py-2 rounded-lg text-indigo-400 text-sm font-bold transition-all hover:text-indigo-600">
+                        苦手な単語 (<span id="weak-count">0</span>)
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="relative w-full h-72 sm:h-80 perspective-1000 mb-8 cursor-pointer no-select group" id="flashcard-container" role="button" aria-label="Flashcard">
+            
+            <div id="flashcard" class="w-full h-full absolute transform-style-3d flip-transition card-shadow rounded-3xl bg-white">
+                
+                <!-- FRONT SIDE (English Word) -->
+                <div class="absolute w-full h-full backface-hidden bg-white rounded-3xl flex flex-col items-center justify-between p-5 border-4 border-yellow-300 group-hover:border-yellow-400 transition-colors shadow-sm">
+                    
+                    <!-- Top Bar Front -->
+                    <div class="w-full flex justify-between items-start">
+                        <button class="speaker-btn flex items-center justify-center gap-1 px-4 py-2 bg-blue-100 text-blue-600 hover:bg-blue-200 transition-colors rounded-full shadow-sm border-b-2 border-blue-300 active:border-b-0 active:translate-y-0.5" title="Listen (English)" aria-label="Pronounce English">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <span class="text-sm font-bold">発音</span>
+                        </button>
+                        <span id="card-counter-front" class="text-sm font-bold text-yellow-600 bg-yellow-100 px-3 py-1 rounded-full mt-1 border-2 border-yellow-200">1 / X</span>
+                        <button class="star-btn p-2 text-gray-300 hover:text-yellow-400 transition-transform hover:scale-110 rounded-full" title="Mark as Weak" aria-label="Toggle weak word">
+                            <!-- Outlined Star by default -->
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 star-icon drop-shadow-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                        </button>
+                    </div>
+
+                    <!-- Center Content Front -->
+                    <div class="flex-grow flex flex-col justify-center w-full">
+                        <h2 id="word-front" class="text-5xl sm:text-6xl font-black text-indigo-900 text-center px-2 break-words">Word</h2>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-yellow-600 font-bold bg-yellow-50 px-4 py-1.5 rounded-full border border-yellow-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" /></svg>
+                        タップして裏返す
+                    </div>
+                </div>
+
+                <!-- BACK SIDE (Katakana & Meaning) -->
+                <div class="absolute w-full h-full backface-hidden bg-cyan-50 rounded-3xl flex flex-col items-center justify-between p-5 rotate-y-180 border-4 border-cyan-300 group-hover:border-cyan-400 transition-colors shadow-sm">
+                     
+                     <!-- Top Bar Back -->
+                     <div class="w-full flex justify-between items-start">
+                        <button class="speaker-btn flex items-center justify-center gap-1 px-4 py-2 bg-blue-100 text-blue-600 hover:bg-blue-200 transition-colors rounded-full shadow-sm border-b-2 border-blue-300 active:border-b-0 active:translate-y-0.5" title="Listen (English)" aria-label="Pronounce English">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <span class="text-sm font-bold">発音</span>
+                        </button>
+                        <span id="card-counter-back" class="text-sm font-bold text-cyan-700 bg-cyan-100 px-3 py-1 rounded-full mt-1 border-2 border-cyan-200">1 / X</span>
+                        <button class="star-btn p-2 text-gray-300 hover:text-yellow-400 transition-transform hover:scale-110 rounded-full" title="Mark as Weak">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 star-icon drop-shadow-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                        </button>
+                    </div>
+
+                    <!-- Center Content Back -->
+                    <div class="flex-grow flex flex-col justify-center items-center w-full">
+                        <h2 id="katakana-back" class="text-3xl sm:text-4xl font-black text-cyan-700 mb-2 text-center px-2 break-words leading-tight">カタカナ</h2>
+                        <p id="meaning-back" class="text-lg sm:text-xl font-bold text-gray-700 text-center px-4 mb-4">Meaning</p>
+                        
+                        <!-- Typing Practice Input (English Only) -->
+                        <div class="w-full px-6 mt-1">
+                            <input type="text" id="practice-input" class="w-full bg-white border-4 border-cyan-200 rounded-2xl px-4 py-3 text-center text-indigo-800 font-bold text-lg placeholder-cyan-300 focus:outline-none focus:border-green-400 focus:ring-4 focus:ring-green-100 transition-all" placeholder="えいごをいれてね！" autocomplete="off" spellcheck="false">
+                        </div>
+                    </div>
+
+                    <!-- Bottom Bar Back (Google Search Link) -->
+                    <div class="w-full flex justify-center pb-1">
+                        <a id="google-search-link" href="#" target="_blank" class="flex items-center gap-1 text-sm text-white bg-cyan-500 font-bold py-1.5 px-4 rounded-full border-b-2 border-cyan-600 hover:bg-cyan-400 active:border-b-0 active:translate-y-0.5 transition-all shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                            イラストを検索 🔍
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+            <button id="prev-btn" class="btn-push flex-1 bg-rose-400 border-b-4 border-rose-600 text-white font-black py-4 px-2 sm:px-4 rounded-2xl shadow-sm hover:bg-rose-500 focus:outline-none transition-colors touch-manipulation text-lg">
+                ◀ もどる
+            </button>
+            
+            <button id="shuffle-btn" class="btn-push flex-none bg-purple-500 border-b-4 border-purple-700 text-white font-black py-4 px-5 sm:px-6 rounded-2xl shadow-sm hover:bg-purple-600 focus:outline-none transition-colors touch-manipulation" title="Shuffle Cards">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+            </button>
+
+            <button id="next-btn" class="btn-push flex-1 bg-sky-500 border-b-4 border-sky-700 text-white font-black py-4 px-2 sm:px-4 rounded-2xl shadow-sm hover:bg-sky-600 focus:outline-none transition-colors touch-manipulation text-lg">
+                すすむ ▶
+            </button>
+        </div>
+        
+        <!-- Progress Bar -->
+        <div class="w-full bg-white rounded-full h-4 mt-8 overflow-hidden shadow-inner border-2 border-indigo-100 p-0.5">
+            <div id="progress-bar" class="bg-gradient-to-r from-green-400 to-emerald-500 h-full rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Data Source ---
+        const vocabularyData = [
+            {"word": "change", "katakana": "チェンジ", "meaning": "を変える；変わる；を替える"},
+            {"word": "help", "katakana": "ヘルプ", "meaning": "（人）を手伝う，助ける"},
+            {"word": "plan", "katakana": "プラン", "meaning": "を計画する"},
+            {"word": "part", "katakana": "パート", "meaning": "部分；役；役割"},
+            {"word": "color", "katakana": "カラー", "meaning": "色"},
+            {"word": "point", "katakana": "ポイント", "meaning": "要点；点；得点"},
+            {"word": "report", "katakana": "レポート", "meaning": "報告（書），レポート"},
+            {"word": "line", "katakana": "ライン", "meaning": "路線；線；列，行列"},
+            {"word": "event", "katakana": "イベント", "meaning": "行事；出来事"},
+            {"word": "design", "katakana": "デザイン", "meaning": "デザイン；設計図"},
+            {"word": "computer", "katakana": "コンピューター", "meaning": "コンピューター"},
+            {"word": "art", "katakana": "アート", "meaning": "美術；芸術"},
+            {"word": "chance", "katakana": "チャンス", "meaning": "機会，好機；可能性"},
+            {"word": "festival", "katakana": "フェスティバル", "meaning": "祭り"},
+            {"word": "season", "katakana": "シーズン", "meaning": "季節，時季"},
+            {"word": "host", "katakana": "ホスト", "meaning": "（催しなどでもてなす側の）主人"},
+            {"word": "message", "katakana": "メッセージ", "meaning": "伝言，メッセージ"},
+            {"word": "step", "katakana": "ステップ", "meaning": "段階；歩み，一歩"},
+            {"word": "popular", "katakana": "ポピュラー", "meaning": "人気のある"},
+            {"word": "open", "katakana": "オープン", "meaning": "開店［営業］している；開いている"},
+            {"word": "special", "katakana": "スペシャル", "meaning": "特別な"},
+            {"word": "cover", "katakana": "カバー", "meaning": "を覆う"},
+            {"word": "check", "katakana": "チェック", "meaning": "を点検する，確かめる"},
+            {"word": "cut", "katakana": "カット", "meaning": "を切る"},
+            {"word": "hit", "katakana": "ヒット", "meaning": "（災害などが）を襲う；を打つ"},
+            {"word": "volunteer", "ボランティア": "ボランティア", "meaning": "ボランティア；志願者"},
+            {"word": "concert", "katakana": "コンサート", "meaning": "コンサート，演奏会"},
+            {"word": "lesson", "katakana": "レッスン", "meaning": "レッスン；課；授業"},
+            {"word": "Internet", "katakana": "インターネット", "meaning": "インターネット"},
+            {"word": "goal", "katakana": "ゴール", "meaning": "目標；ゴール；得点"},
+            {"word": "speech", "katakana": "スピーチ", "meaning": "スピーチ，演説"},
+            {"word": "fan", "katakana": "ファン", "meaning": "ファン；うちわ；換気扇"},
+            {"word": "dream", "katakana": "ドリーム", "meaning": "夢"},
+            {"word": "meter", "katakana": "メーター", "meaning": "メートル；（計量）メーター"},
+            {"word": "uniform", "katakana": "ユニフォーム", "meaning": "制服"},
+            {"word": "course", "katakana": "コース", "meaning": "講座，課程；進路"},
+            {"word": "rule", "katakana": "ルール", "meaning": "ルール，規則"},
+            {"word": "heavy", "katakana": "ヘビー", "meaning": "重い；（程度が）大きい"},
+            {"word": "free", "katakana": "フリー", "meaning": "暇な；自由な；無料の"},
+            {"word": "soft", "katakana": "ソフト", "meaning": "柔らかい"},
+            {"word": "share", "katakana": "シェア", "meaning": "を分かち合う；を共有する"},
+            {"word": "control", "katakana": "コントロール", "meaning": "を抑制する，制御する"},
+            {"word": "success", "katakana": "サクセス", "meaning": "成功したこと；成功"},
+            {"word": "schedule", "katakana": "スケジュール", "meaning": "予定（表）；時刻表"},
+            {"word": "damage", "katakana": "ダメージ", "meaning": "損害，悪影響"},
+            {"word": "model", "katakana": "モデル", "meaning": "型；モデル；模型"},
+            {"word": "project", "katakana": "プロジェクト", "meaning": "計画；事業"},
+            {"word": "form", "katakana": "フォーム", "meaning": "形態；形；用紙"},
+            {"word": "scene", "katakana": "シーン", "meaning": "場面；現場；光景"},
+            {"word": "contact", "katakana": "コンタクト", "meaning": "連絡；接触"},
+            {"word": "image", "katakana": "イメージ", "meaning": "イメージ，印象；像"},
+            {"word": "type", "katakana": "タイプ", "meaning": "型，タイプ"},
+            {"word": "site", "katakana": "サイト", "meaning": "敷地；（インターネットの）サイト"},
+            {"word": "tool", "katakana": "ツール", "meaning": "手段；道具"},
+            {"word": "couple", "katakana": "カップル", "meaning": "2つ，2人；カップル"},
+            {"word": "board", "katakana": "ボード", "meaning": "板，掲示板；委員会"},
+            {"word": "partner", "katakana": "パートナー", "meaning": "パートナー；仲間"},
+            {"word": "flat", "katakana": "フラット", "meaning": "平らな，起伏のない"},
+            {"word": "private", "katakana": "プライベート", "meaning": "私的な，個人的な"},
+            {"word": "basic", "katakana": "ベーシック", "meaning": "基本的な，初歩的な"},
+            {"word": "smart", "katakana": "スマート", "meaning": "頭のよい，賢い"},
+            {"word": "single", "katakana": "シングル", "meaning": "たった1つ［1人］の；独身の"},
+            {"word": "fresh", "katakana": "フレッシュ", "meaning": "新鮮な；斬新な"},
+            {"word": "clear", "katakana": "クリア", "meaning": "明白な；澄んだ；晴れた"},
+            {"word": "crazy", "katakana": "クレイジー", "meaning": "夢中で；ばかげた"},
+            {"word": "remote", "katakana": "リモート", "meaning": "（遠く）離れた"},
+            {"word": "reality", "katakana": "リアリティ", "meaning": "現実；現実の物"},
+            {"word": "area", "katakana": "エリア", "meaning": "地域，区域；領域"},
+            {"word": "pressure", "katakana": "プレッシャー", "meaning": "重圧；圧力"},
+            {"word": "limit", "katakana": "リミット", "meaning": "限度，限界；制限"},
+            {"word": "level", "katakana": "レベル", "meaning": "水準，レベル；程度"},
+            {"word": "contrast", "katakana": "コントラスト", "meaning": "対比，差異；コントラスト"},
+            {"word": "pattern", "katakana": "パターン", "meaning": "模様，図柄；パターン"},
+            {"word": "stage", "katakana": "ステージ", "meaning": "段階；舞台"},
+            {"word": "contest", "katakana": "コンテスト", "meaning": "競技（会），コンテスト"},
+            {"word": "top", "katakana": "トップ", "meaning": "最高部，頂上；最高位"},
+            {"word": "theme", "katakana": "テーマ", "meaning": "テーマ，主題"},
+            {"word": "cycle", "katakana": "サイクル", "meaning": "周期；循環"},
+            {"word": "concept", "katakana": "コンセプト", "meaning": "概念"},
+            {"word": "rhythm", "katakana": "リズム", "meaning": "リズム"},
+            {"word": "personal", "katakana": "パーソナル", "meaning": "個人の，個人的な"},
+            {"word": "double", "katakana": "ダブル", "meaning": "2倍の；二重の"},
+            {"word": "normal", "katakana": "ノーマル", "meaning": "普通の；標準の"},
+            {"word": "simple", "katakana": "シンプル", "meaning": "簡単な；質素な"},
+            {"word": "perfect", "katakana": "パーフェクト", "meaning": "完全な，完璧な"},
+            {"word": "minor", "katakana": "マイナー", "meaning": "（比較的）重要ではない"},
+            {"word": "copy", "katakana": "コピー", "meaning": "の写しをとる，コピーする"},
+            {"word": "percent", "katakana": "パーセント", "meaning": "パーセント"},
+            {"word": "error", "katakana": "エラー", "meaning": "誤り"},
+            {"word": "trend", "katakana": "トレンド", "meaning": "流行；傾向，動向"},
+            {"word": "sample", "katakana": "サンプル", "meaning": "見本，試供品"},
+            {"word": "standard", "katakana": "スタンダード", "meaning": "基準，標準"},
+            {"word": "scale", "katakana": "スケール", "meaning": "規模；段階，基準"},
+            {"word": "power", "katakana": "パワー", "meaning": "力；能力；エネルギー"},
+            {"word": "vision", "katakana": "ビジョン", "meaning": "展望，理想像；視力"},
+            {"word": "career", "katakana": "キャリア", "meaning": "職業；経歴"},
+            {"word": "business", "katakana": "ビジネス", "meaning": "仕事，商売；会社"},
+            {"word": "interview", "katakana": "インタビュー", "meaning": "面接；インタビュー"},
+            {"word": "engineer", "katakana": "エンジニア", "meaning": "技師，技術者"},
+            {"word": "artist", "katakana": "アーティスト", "meaning": "芸術家；画家"},
+            {"word": "director", "katakana": "ディレクター", "meaning": "監督；管理者"},
+            {"word": "expert", "katakana": "エキスパート", "meaning": "専門家，達人"},
+            {"word": "leader", "katakana": "リーダー", "meaning": "指導者，リーダー"},
+            {"word": "hall", "katakana": "ホール", "meaning": "会館，ホール"},
+            {"word": "office", "katakana": "オフィス", "meaning": "事務所，会社"},
+            {"word": "apartment", "katakana": "アパート", "meaning": "アパート，マンション"},
+            {"word": "theater", "katakana": "シアター", "meaning": "劇場"},
+            {"word": "studio", "katakana": "スタジオ", "meaning": "スタジオ，（映画）撮影所"},
+            {"word": "stadium", "katakana": "スタジアム", "meaning": "競技場，スタジアム"},
+            {"word": "tower", "katakana": "タワー", "meaning": "塔"},
+            {"word": "block", "katakana": "ブロック", "meaning": "（街の）1区画，ブロック"},
+            {"word": "corner", "katakana": "コーナー", "meaning": "曲がり角；角，隅"},
+            {"word": "zone", "katakana": "ゾーン", "meaning": "地帯，区域"},
+            {"word": "shower", "katakana": "シャワー", "meaning": "シャワー"},
+            {"word": "plastic", "katakana": "プラスチック", "meaning": "プラスチック（製）の"},
+            {"word": "glass", "katakana": "グラス（ガラス）", "meaning": "グラス，カップ；ガラス"},
+            {"word": "fashion", "katakana": "ファッション", "meaning": "流行（しているもの）"},
+            {"word": "style", "katakana": "スタイル", "meaning": "（服装・髪などの）スタイル"},
+            {"word": "formal", "katakana": "フォーマル", "meaning": "正式の；形式ばった"},
+            {"word": "costume", "katakana": "コスチューム", "meaning": "（舞台などの）衣装"},
+            {"word": "button", "katakana": "ボタン", "meaning": "（衣類・機器の）ボタン"},
+            {"word": "diet", "katakana": "ダイエット", "meaning": "ダイエット；食事"},
+            {"word": "recipe", "katakana": "レシピ", "meaning": "調理法，レシピ"},
+            {"word": "menu", "katakana": "メニュー", "meaning": "メニュー"},
+            {"word": "service", "katakana": "サービス", "meaning": "サービス，応対"},
+            {"word": "culture", "katakana": "カルチャー", "meaning": "文化，文化活動"},
+            {"word": "hobby", "katakana": "ホビー", "meaning": "趣味"},
+            {"word": "film", "katakana": "フィルム", "meaning": "映画；フィルム"},
+            {"word": "tour", "katakana": "ツアー", "meaning": "（周遊）旅行，ツアー"},
+            {"word": "camp", "katakana": "キャンプ", "meaning": "キャンプ，合宿"},
+            {"word": "score", "katakana": "スコア", "meaning": "得点，スコア"},
+            {"word": "professional", "katakana": "プロ（プロフェッショナル）", "meaning": "プロの；熟練した"},
+            {"word": "coach", "katakana": "コーチ", "meaning": "コーチ，指導員"},
+            {"word": "rival", "katakana": "ライバル", "meaning": "ライバル，競争相手"},
+            {"word": "recycle", "katakana": "リサイクル", "meaning": "を再生処理する，リサイクルする"},
+            {"word": "gender", "katakana": "ジェンダー", "meaning": "ジェンダー，性"},
+            {"word": "stress", "katakana": "ストレス", "meaning": "（精神的）ストレス"},
+            {"word": "panic", "katakana": "パニック", "meaning": "パニック，恐怖心"},
+            {"word": "character", "katakana": "キャラクター", "meaning": "性格；特徴；登場人物"},
+            {"word": "humor", "katakana": "ユーモア", "meaning": "ユーモア"},
+            {"word": "communication", "katakana": "コミュニケーション", "meaning": "コミュニケーション，意思疎通"},
+            {"word": "comment", "katakana": "コメント", "meaning": "論評，コメント"},
+            {"word": "quiz", "katakana": "クイズ", "meaning": "小テスト；クイズ"},
+            {"word": "technology", "katakana": "テクノロジー", "meaning": "科学技術，テクノロジー"},
+            {"word": "energy", "katakana": "エネルギー", "meaning": "エネルギー；活力"},
+            {"word": "gas", "katakana": "ガス", "meaning": "ガス；ガソリン"},
+            {"word": "commercial", "katakana": "コマーシャル", "meaning": "営利［商業］的な"},
+            {"word": "global", "katakana": "グローバル", "meaning": "全世界の，地球全体の"},
+            {"word": "idea", "katakana": "アイデア", "meaning": "考え，アイデア"},
+            {"word": "evidence", "katakana": "エビデンス", "meaning": "証拠"},
+            {"word": "system", "katakana": "システム", "meaning": "方式；制度；体系"},
+            {"word": "program", "katakana": "プログラム", "meaning": "計画，プログラム；番組"},
+            {"word": "care", "katakana": "ケア", "meaning": "注意；世話，介護"},
+            {"word": "research", "katakana": "リサーチ", "meaning": "研究，調査"},
+            {"word": "process", "katakana": "プロセス", "meaning": "過程；推移；工程"},
+            {"word": "topic", "katakana": "トピック", "meaning": "話題，トピック"},
+            {"word": "risk", "katakana": "リスク", "meaning": "危険（性），リスク"},
+            {"word": "skill", "katakana": "スキル", "meaning": "技能，技術；技量"},
+            {"word": "center", "katakana": "センター", "meaning": "中心；中心施設"},
+            {"word": "sense", "katakana": "センス", "meaning": "感覚；意味；分別"},
+            {"word": "list", "katakana": "リスト", "meaning": "リスト，一覧（表）"},
+            {"word": "item", "katakana": "アイテム", "meaning": "1品，1点；項目"},
+            {"word": "case", "katakana": "ケース", "meaning": "場合；事例；事件"},
+            {"word": "impact", "katakana": "インパクト", "meaning": "（大きな）影響，衝撃"},
+            {"word": "balance", "katakana": "バランス", "meaning": "バランス，均衡"},
+            // --- ユーザー提供の追加抽出分 (ここから復元) ---
+            {"word": "sound", "katakana": "サウンド", "meaning": "～（のよう）に聞こえる，思える"},
+            {"word": "smile", "katakana": "スマイル", "meaning": "ほほえむ"},
+            {"word": "gym", "katakana": "ジム", "meaning": "体育館，ジム；体育"},
+            {"word": "staff", "katakana": "スタッフ", "meaning": "スタッフ，職員"},
+            {"word": "date", "katakana": "デート", "meaning": "日にち；デート"},
+            {"word": "plant", "katakana": "プラント", "meaning": "植物；（製造）工場，発電所"},
+            {"word": "short", "katakana": "ショート", "meaning": "短い；（背が）低い；足りない"},
+            {"word": "fall", "katakana": "フォール", "meaning": "落ちる"},
+            {"word": "side", "katakana": "サイド", "meaning": "側；わき"},
+            {"word": "light", "katakana": "ライト", "meaning": "明かり，照明；光"},
+            {"word": "piece", "katakana": "ピース", "meaning": "1つ，1枚；部品"},
+            {"word": "million", "katakana": "ミリオン", "meaning": "百万"},
+            {"word": "cute", "katakana": "キュート", "meaning": "かわいい"},
+            {"word": "safe", "katakana": "セーフ", "meaning": "安全な"},
+            {"word": "create", "katakana": "クリエイト", "meaning": "を創造する"},
+            {"word": "base", "katakana": "ベース", "meaning": "の基礎を置く"},
+            {"word": "fix", "katakana": "フィックス", "meaning": "を修理する；を固定する"},
+            {"word": "mystery", "katakana": "ミステリー", "meaning": "謎，未知のこと；神秘；推理小説"},
+            {"word": "accident", "katakana": "アクシデント", "meaning": "事故；偶然"},
+            {"word": "trust", "katakana": "トラスト", "meaning": "信頼，信用"},
+            {"word": "action", "katakana": "アクション", "meaning": "行動；行為"},
+            {"word": "spot", "katakana": "スポット", "meaning": "場所；斑点；汚点"},
+            {"word": "shape", "katakana": "シェイプ", "meaning": "形；状態；体調"},
+            {"word": "combination", "katakana": "コンビネーション", "meaning": "組み合わせ，結合"},
+            {"word": "fantastic", "katakana": "ファンタスティック", "meaning": "とてもすばらしい；空想的な"},
+            {"word": "regular", "katakana": "レギュラー", "meaning": "定期的な；規則正しい；通常の"},
+            {"word": "blank", "katakana": "ブランク", "meaning": "白紙の，空白の，空の"},
+            {"word": "smooth", "katakana": "スムーズ", "meaning": "滑らかな，すべすべした"},
+            {"word": "quick", "katakana": "クイック", "meaning": "短時間の；素早い；即時の"},
+            {"word": "task", "katakana": "タスク", "meaning": "（するべき）仕事，（困難な）作業，課題"},
+            {"word": "hug", "katakana": "ハグ", "meaning": "ハグ，抱擁"},
+            {"word": "ghost", "katakana": "ゴースト", "meaning": "幽霊"},
+            {"word": "alarm", "katakana": "アラーム", "meaning": "警報（装置）；目覚まし時計"},
+            {"word": "trick", "katakana": "トリック", "meaning": "いたずら；たくらみ；手品；トリック"},
+            {"word": "medium", "katakana": "メディア（ミディアム）", "meaning": "媒体，手段；情報伝達手段"},
+            {"word": "kid", "katakana": "キッズ（キッド）", "meaning": "子供；若者"},
+            {"word": "nurse", "katakana": "ナース", "meaning": "看護師"},
+            {"word": "entrance", "katakana": "エントランス", "meaning": "入口，玄関"},
+            {"word": "engine", "katakana": "エンジン", "meaning": "エンジン"},
+            {"word": "license", "katakana": "ライセンス", "meaning": "免許（証）；許可"},
+            {"word": "key", "katakana": "キー", "meaning": "鍵；手がかり"},
+            {"word": "brush", "katakana": "ブラシ", "meaning": "ブラシ，はけ"},
+            {"word": "sheet", "katakana": "シーツ（シート）", "meaning": "（1枚の）紙；シーツ"},
+            {"word": "label", "katakana": "ラベル", "meaning": "ラベル，荷札"},
+            {"word": "frame", "katakana": "フレーム", "meaning": "（めがねの）フレーム；枠；額縁"},
+            {"word": "ring", "katakana": "リング", "meaning": "指輪；輪；鳴る音"},
+            {"word": "portable", "katakana": "ポータブル", "meaning": "持ち運びできる，携帯用の"},
+            {"word": "silk", "katakana": "シルク", "meaning": "絹，絹糸"},
+            {"word": "cotton", "katakana": "コットン", "meaning": "綿"},
+            {"word": "leather", "katakana": "レザー", "meaning": "革"},
+            {"word": "snack", "katakana": "スナック", "meaning": "軽食，おやつ"},
+            {"word": "dessert", "katakana": "デザート", "meaning": "デザート"},
+            {"word": "mix", "katakana": "ミックス", "meaning": "を混ぜる；混ざる"},
+            {"word": "choice", "katakana": "チョイス", "meaning": "選択（の幅・種類）"},
+            {"word": "tip", "katakana": "チップ", "meaning": "チップ；秘訣"},
+            {"word": "magic", "katakana": "マジック", "meaning": "手品；魔法；不思議な力"},
+            {"word": "athlete", "katakana": "アスリート", "meaning": "運動選手"},
+            {"word": "rock", "katakana": "ロック", "meaning": "岩，岩石；ロック音楽"},
+            {"word": "wild", "katakana": "ワイルド", "meaning": "野生の；自然のままの；荒々しい"},
+            {"word": "machine", "katakana": "マシン", "meaning": "機械（装置）"},
+            {"word": "cash", "katakana": "キャッシュ", "meaning": "現金"},
+            {"word": "sale", "katakana": "セール", "meaning": "特売；販売"},
+            {"word": "crime", "katakana": "クライム", "meaning": "犯罪"}
+        ];
+
+        // --- 2. State & Variables ---
+        const LS_KEY_STATE = 'katakana_app_state';
+        const LS_KEY_WEAK = 'katakana_app_weak_words';
+        
+        let currentDeck = [...vocabularyData];
+        let currentIndex = 0;
+        let isFlipped = false;
+        let currentMode = 'all'; // 'all' or 'weak'
+        let isAnswered = false;
+        
+        // Load weak words from localStorage
+        let weakWords = [];
+        try {
+            const savedWeak = localStorage.getItem(LS_KEY_WEAK);
+            if (savedWeak) weakWords = JSON.parse(savedWeak);
+        } catch(e) { console.error("Could not load weak words", e); }
+
+        // DOM Elements
+        const flashcardContainer = document.getElementById('flashcard-container');
+        const flashcard = document.getElementById('flashcard');
+        const wordFront = document.getElementById('word-front');
+        const katakanaBack = document.getElementById('katakana-back');
+        const meaningBack = document.getElementById('meaning-back');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const shuffleBtn = document.getElementById('shuffle-btn');
+        const counterFront = document.getElementById('card-counter-front');
+        const counterBack = document.getElementById('card-counter-back');
+        const progressBar = document.getElementById('progress-bar');
+        
+        // New UI Elements
+        const modeAllBtn = document.getElementById('mode-all');
+        const modeWeakBtn = document.getElementById('mode-weak');
+        const weakCountSpan = document.getElementById('weak-count');
+        const starBtns = document.querySelectorAll('.star-btn');
+        const speakerBtnsFront = document.querySelectorAll('.absolute:first-child .speaker-btn');
+        const speakerBtnsBack = document.querySelectorAll('.rotate-y-180 .speaker-btn');
+        const practiceInput = document.getElementById('practice-input');
+        const googleSearchLink = document.getElementById('google-search-link');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toast-message');
+
+        // --- 3. Core Functions ---
+
+        // Custom alert (Toast)
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.remove('hidden');
+            toast.classList.remove('toast-anim');
+            void toast.offsetWidth; // trigger reflow
+            toast.classList.add('toast-anim');
+            
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Confetti Animation for correct answer
+        function showConfetti() {
+            const colors = ['#10B981', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6'];
+            for (let i = 0; i < 40; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.position = 'fixed';
+                confetti.style.width = Math.random() * 8 + 6 + 'px';
+                confetti.style.height = Math.random() * 8 + 6 + 'px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.left = '50%';
+                confetti.style.top = '50%';
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                confetti.style.pointerEvents = 'none';
+                confetti.style.zIndex = '9999';
+                
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = 5 + Math.random() * 15;
+                const tx = Math.cos(angle) * velocity * 20;
+                const ty = Math.sin(angle) * velocity * 20 - 100; // Shoot upwards
+                
+                confetti.animate([
+                    { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1 },
+                    { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+                ], {
+                    duration: 1000 + Math.random() * 1000,
+                    easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+                    fill: 'forwards'
+                });
+                
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 2000); // Cleanup
+            }
+        }
+
+        // State Management
+        function saveState() {
+            try {
+                const state = {
+                    deckOrder: currentDeck.map(item => item.word),
+                    currentIndex: currentIndex,
+                    mode: currentMode
+                };
+                localStorage.setItem(LS_KEY_STATE, JSON.stringify(state));
+            } catch(e) { console.error("Could not save state", e); }
+        }
+
+        function loadState() {
+            try {
+                const savedStateStr = localStorage.getItem(LS_KEY_STATE);
+                if (savedStateStr) {
+                    const savedState = JSON.parse(savedStateStr);
+                    
+                    // Restore Mode
+                    currentMode = savedState.mode || 'all';
+                    
+                    // Restore Deck
+                    if (savedState.deckOrder && savedState.deckOrder.length > 0) {
+                        let restoredDeck = [];
+                        savedState.deckOrder.forEach(word => {
+                            const found = vocabularyData.find(v => v.word === word);
+                            if(found) restoredDeck.push(found);
+                        });
+                        
+                        // 復元したデッキに存在しない新単語（復元分）をリストの最後に追加
+                        const missingWords = vocabularyData.filter(v => !restoredDeck.some(r => r.word === v.word));
+                        if (missingWords.length > 0) {
+                            restoredDeck.push(...missingWords);
+                        }
+                        
+                        if (restoredDeck.length > 0) {
+                            // If in weak mode, double check they are still weak
+                            if (currentMode === 'weak') {
+                                restoredDeck = restoredDeck.filter(item => weakWords.includes(item.word));
+                            }
+                            
+                            if (restoredDeck.length > 0) {
+                                currentDeck = restoredDeck;
+                                currentIndex = savedState.currentIndex || 0;
+                                if (currentIndex >= currentDeck.length) currentIndex = 0;
+                            } else {
+                                // Fallback to ALL if weak mode is empty
+                                currentMode = 'all';
+                                currentDeck = [...vocabularyData];
+                                currentIndex = 0;
+                            }
+                        }
+                    }
+                }
+            } catch(e) {
+                console.error("Could not load state", e);
+                currentDeck = [...vocabularyData];
+                currentIndex = 0;
+            }
+        }
+
+        // Text-to-Speech (Web Speech API)
+        function speakText(text, lang) {
+            if (!window.speechSynthesis) {
+                showToast("Your browser does not support audio.");
+                return;
+            }
+            window.speechSynthesis.cancel(); // Stop current speech
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang;
+            
+            // Try to find a suitable voice if available (especially for Japanese)
+            const voices = window.speechSynthesis.getVoices();
+            if(voices.length > 0) {
+                 const voice = voices.find(v => v.lang === lang || v.lang.startsWith(lang.split('-')[0]));
+                 if (voice) utterance.voice = voice;
+            }
+            
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Update Card UI
+        function updateCard(forceFront = false) {
+            if (currentDeck.length === 0) return;
+            const card = currentDeck[currentIndex];
+            
+            // Text Update
+            wordFront.textContent = card.word;
+            katakanaBack.textContent = card.katakana;
+            meaningBack.textContent = card.meaning;
+
+            // Counters Update
+            const counterText = `${currentIndex + 1} / ${currentDeck.length}`;
+            counterFront.textContent = counterText;
+            counterBack.textContent = counterText;
+
+            // Progress Bar Update
+            const progress = ((currentIndex + 1) / currentDeck.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Google Image Search Link Update (イラストをキーワードに追加)
+            const query = encodeURIComponent(`${card.word} ${card.katakana} イラスト`);
+            googleSearchLink.href = `https://www.google.com/search?tbm=isch&q=${query}`;
+
+            // Reset Typing Input
+            isAnswered = false;
+            practiceInput.value = '';
+            practiceInput.className = "w-full bg-white border-4 border-cyan-200 rounded-2xl px-4 py-3 text-center text-indigo-800 font-bold text-lg placeholder-cyan-300 focus:outline-none focus:border-green-400 focus:ring-4 focus:ring-green-100 transition-all";
+
+            // Update Star (Weak Word) Icon Status
+            const isWeak = weakWords.includes(card.word);
+            starBtns.forEach(btn => {
+                const svg = btn.querySelector('svg');
+                if (isWeak) {
+                    btn.classList.add('text-yellow-500');
+                    btn.classList.remove('text-gray-300');
+                    svg.setAttribute('fill', 'currentColor'); // Solid star
+                } else {
+                    btn.classList.remove('text-yellow-500');
+                    btn.classList.add('text-gray-300');
+                    svg.setAttribute('fill', 'none'); // Outline star
+                }
+            });
+
+            // Update Mode Tabs UI
+            weakCountSpan.textContent = weakWords.length;
+            if (currentMode === 'all') {
+                modeAllBtn.className = "px-4 py-2 rounded-lg bg-white shadow-sm text-sm font-bold text-indigo-700 transition-all border-b-2 border-indigo-200";
+                modeWeakBtn.className = "px-4 py-2 rounded-lg text-indigo-400 text-sm font-bold transition-all hover:text-indigo-600";
+            } else {
+                modeWeakBtn.className = "px-4 py-2 rounded-lg bg-white shadow-sm text-sm font-bold text-indigo-700 transition-all border-b-2 border-indigo-200";
+                modeAllBtn.className = "px-4 py-2 rounded-lg text-indigo-400 text-sm font-bold transition-all hover:text-indigo-600";
+            }
+
+            // Handle forced front view without transition animation glitch
+            if (forceFront && isFlipped) {
+                flashcard.classList.remove('flip-transition', 'rotate-y-180');
+                isFlipped = false;
+                void flashcard.offsetWidth; // Reflow
+                flashcard.classList.add('flip-transition');
+            }
+
+            saveState(); // Save state every time card updates
+        }
+
+        // --- 4. Event Listeners ---
+
+        // Flip Card
+        function flipCard() {
+            if (currentDeck.length === 0) return;
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                flashcard.classList.add('rotate-y-180');
+                // Optional: focus input when flipped? Disabled for mobile keyboard UX.
+                // setTimeout(() => practiceInput.focus(), 300); 
+            } else {
+                flashcard.classList.remove('rotate-y-180');
+                practiceInput.blur(); // Remove focus if flipping back
+            }
+        }
+        flashcardContainer.addEventListener('click', flipCard);
+
+        // Navigation
+        nextBtn.addEventListener('click', () => {
+            if(currentDeck.length === 0) return;
+            currentIndex = (currentIndex + 1) % currentDeck.length;
+            updateCard(true);
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if(currentDeck.length === 0) return;
+            currentIndex = (currentIndex - 1 + currentDeck.length) % currentDeck.length;
+            updateCard(true);
+        });
+
+        shuffleBtn.addEventListener('click', () => {
+            if(currentDeck.length <= 1) return;
+            for (let i = currentDeck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [currentDeck[i], currentDeck[j]] = [currentDeck[j], currentDeck[i]];
+            }
+            currentIndex = 0;
+            flashcard.style.transform = isFlipped ? 'rotateY(180deg) scale(0.95)' : 'scale(0.95)';
+            setTimeout(() => {
+                 flashcard.style.transform = isFlipped ? 'rotateY(180deg)' : '';
+                 updateCard(true);
+            }, 150);
+        });
+
+        // Toggle Weak Word (Star)
+        function toggleStar(e) {
+            e.stopPropagation(); // Prevent card flip
+            const card = currentDeck[currentIndex];
+            const idx = weakWords.indexOf(card.word);
+            
+            if (idx > -1) {
+                weakWords.splice(idx, 1);
+                showToast("苦手な単語から削除しました");
+            } else {
+                weakWords.push(card.word);
+                showToast("苦手な単語に追加しました");
+            }
+            
+            try {
+                localStorage.setItem(LS_KEY_WEAK, JSON.stringify(weakWords));
+            } catch(e){}
+            
+            updateCard(false); // Update UI without flipping back
+        }
+        starBtns.forEach(btn => btn.addEventListener('click', toggleStar));
+
+        // Audio Listeners
+        document.querySelectorAll('.speaker-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                // 表面も裏面も英単語（英語音声）を再生する
+                speakText(currentDeck[currentIndex].word, 'en-US');
+            });
+        });
+
+        // Typing Practice Logic
+        practiceInput.addEventListener('click', (e) => e.stopPropagation());
+        practiceInput.addEventListener('keydown', (e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') e.preventDefault(); // Prevent form submission behavior
+        });
+        practiceInput.addEventListener('input', (e) => {
+            const val = e.target.value.trim().toLowerCase();
+            const card = currentDeck[currentIndex];
+            const targetWord = card.word.toLowerCase();
+            
+            // Visual feedback
+            if (val !== '' && val === targetWord) {
+                e.target.className = "w-full bg-green-100 border-4 border-green-500 rounded-2xl px-4 py-3 text-center text-green-700 font-black text-lg focus:outline-none transition-all animate-success";
+                if (!isAnswered) {
+                    isAnswered = true;
+                    showConfetti();
+                    showToast("大正解！すごい！ 🎉");
+                }
+            } else {
+                e.target.className = "w-full bg-white border-4 border-cyan-200 rounded-2xl px-4 py-3 text-center text-indigo-800 font-bold text-lg placeholder-cyan-300 focus:outline-none focus:border-green-400 focus:ring-4 focus:ring-green-100 transition-all";
+                isAnswered = false;
+            }
+        });
+
+        // Google Link
+        googleSearchLink.addEventListener('click', (e) => e.stopPropagation());
+
+        // Mode Switching
+        modeAllBtn.addEventListener('click', () => {
+            if (currentMode === 'all') return;
+            currentMode = 'all';
+            currentDeck = [...vocabularyData];
+            currentIndex = 0;
+            updateCard(true);
+        });
+
+        modeWeakBtn.addEventListener('click', () => {
+            if (currentMode === 'weak') return;
+            if (weakWords.length === 0) {
+                showToast("苦手な単語はまだ登録されていません。");
+                return;
+            }
+            currentMode = 'weak';
+            currentDeck = vocabularyData.filter(item => weakWords.includes(item.word));
+            currentIndex = 0;
+            updateCard(true);
+        });
+
+        // Keyboard navigation support
+        document.addEventListener('keydown', (e) => {
+            // Ignore if typing in the input
+            if (document.activeElement === practiceInput) return;
+
+            if (e.key === 'ArrowRight') {
+                nextBtn.click();
+            } else if (e.key === 'ArrowLeft') {
+                prevBtn.click();
+            } else if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault(); 
+                flipCard();
+            }
+        });
+
+        // --- 5. Initialization ---
+        // Pre-load voices for Safari/Chrome bug where first utterance is silent
+        if (window.speechSynthesis) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        // Initialize App
+        loadState();
+        updateCard();
+
+    </script>
+</body>
+</html>
